@@ -20,7 +20,7 @@
       brandSub: "产品选型",
       heroTitle: "产品选型",
       eyebrow: "LED 驱动电源 · 欧洲 OEM",
-      search: "搜索型号、功率、协议",
+      search: "搜索型号、功率、尺寸",
       models: "个型号",
       series: "系列",
       viewAll: "查看全部",
@@ -29,6 +29,7 @@
       quickPick: "快速选型",
       pickHint: "按条件逐层缩小，结果即时显示",
       picked: "已选",
+      searchTag: "搜索",
       pickClear: "清除",
       pickCount: "{n} 个型号符合",
       pickEmpty: "没有完全符合的型号",
@@ -92,6 +93,9 @@
       specsTitle: "规格参数",
       sceneTitle: "典型应用",
       fSeries: "系列",
+      fSize: "尺寸 mm",
+      fOutCur: "输出电流",
+      fOutVolt: "输出电压",
       fCategory: "产品类别",
       fInput: "输入电压",
       fPower: "额定功率",
@@ -125,7 +129,7 @@
       brandSub: "Product Finder",
       heroTitle: "Product Finder",
       eyebrow: "LED DRIVER · EUROPEAN OEM",
-      search: "Search model, power, protocol",
+      search: "Search model, power, size",
       models: "models",
       series: "Series",
       viewAll: "View all",
@@ -134,6 +138,7 @@
       quickPick: "Quick pick",
       pickHint: "Narrow down step by step — results update instantly",
       picked: "Selected",
+      searchTag: "Search",
       pickClear: "Clear",
       pickCount: "{n} matching models",
       pickEmpty: "No model matches all filters",
@@ -197,6 +202,9 @@
       specsTitle: "Specifications",
       sceneTitle: "Typical applications",
       fSeries: "Series",
+      fSize: "Size mm",
+      fOutCur: "Output current",
+      fOutVolt: "Output voltage",
       fCategory: "Category",
       fInput: "Input",
       fPower: "Rated power",
@@ -239,6 +247,8 @@
 
   var state = {
     lang: pickLang(),
+    q: "",
+    pick: {},
     f: { q: "", s: "", t: "", p: "", c: "", o: "default" },
     lastListHash: "#/models",
     lastFocus: null
@@ -416,8 +426,8 @@
     document.getElementById("footCompany").textContent =
       state.lang === "zh" ? M.companyZh + " · " + M.companyEn : M.companyEn;
     document.getElementById("footNote").textContent = state.lang === "zh"
-      ? "认证为平台级口径，逐型号以证书与规格书为准。数据来源：" + t("source") + "。"
-      : "Certification is platform level; confirm per model in certificates and datasheets. Source: " + t("source") + ".";
+      ? "认证为平台级口径，逐型号以证书与规格书为准。数据来源：" + L(M.source) + "。"
+      : "Certification is platform level; confirm per model in certificates and datasheets. Source: " + L(M.source) + ".";
     document.getElementById("footMeta").textContent =
       t("updated") + " " + M.updated + " · " + M.count + " " + t("models") + " · " + t("publicNote");
 
@@ -438,6 +448,7 @@
     var sel = {};
     (D.selector || []).forEach(function (s) { sel[s.id] = qs.get(s.id) || ""; });
     state.pick = sel;
+    state.q = qs.get("q") || "";
 
     var heroChips = '<a class="chip" href="#/models">' + esc(t("all")) + "</a>" +
       D.series.map(function (s) {
@@ -471,6 +482,11 @@
         '<div class="stat"><b>' + D.series.length + "</b><span>" + t("statsSeries") + "</span></div>" +
         '<div class="stat"><b>' + esc(pr) + "</b><span>" + t("statsPower") + "</span></div>" +
       "</div>" +
+      '<div class="search home-search">' + ICON.search +
+        '<input id="homeQ" type="search" autocomplete="off" inputmode="search" aria-label="' + esc(t("search")) +
+        '" placeholder="' + esc(t("search")) + '" value="' + esc(state.q) + '">' +
+        '<button class="clear" id="homeQClear" type="button" aria-label="clear"' + (state.q ? "" : " hidden") + ">×</button>" +
+      "</div>" +
       '<div class="picker" id="picker">' +
         '<div class="pick-head"><h2>' + esc(t("quickPick")) + "</h2>" +
           '<button class="link-btn" id="pickClear" type="button">' + esc(t("pickClear")) + "</button></div>" +
@@ -497,14 +513,49 @@
 
     document.getElementById("pickClear").addEventListener("click", function () {
       Object.keys(state.pick).forEach(function (k) { state.pick[k] = ""; });
+      state.q = "";
+      var hq = document.getElementById("homeQ");
+      if (hq) { hq.value = ""; }
+      var hqc = document.getElementById("homeQClear");
+      if (hqc) { hqc.hidden = true; }
       syncPickHash();
       updatePick();
+    });
+
+    var hq = document.getElementById("homeQ");
+    var hqc = document.getElementById("homeQClear");
+    var timer = null;
+    hq.addEventListener("input", function () {
+      hqc.hidden = !hq.value;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        state.q = hq.value;
+        syncPickHash();
+        updatePick();
+      }, 120);
+    });
+    hqc.addEventListener("click", function () {
+      hq.value = "";
+      state.q = "";
+      hqc.hidden = true;
+      syncPickHash();
+      updatePick();
+      hq.focus();
     });
 
     document.getElementById("pickResults").addEventListener("click", function (e) {
       var clear = e.target.closest("[data-clear]");
       if (clear) {
-        state.pick[clear.getAttribute("data-clear")] = "";
+        var key = clear.getAttribute("data-clear");
+        if (key === "__q") {
+          state.q = "";
+          var hqEl = document.getElementById("homeQ");
+          if (hqEl) hqEl.value = "";
+          var hqcEl = document.getElementById("homeQClear");
+          if (hqcEl) hqcEl.hidden = true;
+        } else {
+          state.pick[key] = "";
+        }
         syncPickHash();
         updatePick();
         return;
@@ -546,7 +597,13 @@
     });
     sets.push(optIds);
     var ids = intersect(sets);
-    return ids ? ids.length : 0;
+    if (!ids) return 0;
+    var q = (state.q || "").trim().toLowerCase();
+    if (!q) return ids.length;
+    return ids.filter(function (id) {
+      var m = modelById(id);
+      return m && matchesQuery(m, q);
+    }).length;
   }
 
   function updatePick() {
@@ -570,23 +627,33 @@
     if (!host) return;
 
     var selected = pickSelection();
-    if (!selected.length) {
+    var q = (state.q || "").trim().toLowerCase();
+    if (!selected.length && !q) {
       host.innerHTML = '<p class="pick-hint">' + esc(t("pickHint")) + "</p>";
       return;
     }
 
-    var ids = intersect(selected);
-    var set = new Set(ids);
-    var list = D.models.filter(function (m) { return set.has(m.id); });
+    var set = selected.length ? new Set(intersect(selected)) : null;
+    var list = D.models.filter(function (m) {
+      if (set && !set.has(m.id)) return false;
+      return matchesQuery(m, q);
+    });
 
-    var activeHTML = '<div class="pick-active"><span class="pa-label">' + esc(t("picked")) + "</span>" +
-      (D.selector || []).map(function (s) {
-        var v = state.pick[s.id];
-        if (!v) return "";
-        var label = "";
-        s.options.forEach(function (o) { if (o.id === v) label = L(o.label); });
-        return '<button class="pa-tag" type="button" data-clear="' + esc(s.id) + '">' + esc(label) + " ×</button>";
-      }).join("") + "</div>";
+    var tags = [];
+    if (q) {
+      tags.push('<button class="pa-tag" type="button" data-clear="__q">' + esc(t("searchTag")) + " " +
+        esc(state.q.trim()) + " ×</button>");
+    }
+    (D.selector || []).forEach(function (s) {
+      var v = state.pick[s.id];
+      if (!v) return;
+      var label = "";
+      s.options.forEach(function (o) { if (o.id === v) label = L(o.label); });
+      tags.push('<button class="pa-tag" type="button" data-clear="' + esc(s.id) + '">' + esc(label) + " ×</button>");
+    });
+    var activeHTML = tags.length
+      ? '<div class="pick-active"><span class="pa-label">' + esc(t("picked")) + "</span>" + tags.join("") + "</div>"
+      : "";
 
     if (!list.length) {
       host.innerHTML = activeHTML +
@@ -600,6 +667,7 @@
 
   function syncPickHash() {
     var p = [];
+    if ((state.q || "").trim()) p.push("q=" + encodeURIComponent(state.q.trim()));
     (D.selector || []).forEach(function (s) {
       if (state.pick[s.id]) p.push(s.id + "=" + encodeURIComponent(state.pick[s.id]));
     });
@@ -617,8 +685,8 @@
         return '<button class="chip" data-group="s" data-value="' + s.id + '" type="button">' + esc(L(s.name)) + "</button>";
       }).join("");
 
-    var sheetTags = ["wireless", "triac", "switch", "touch", "none"].map(function (tag) {
-      return '<button class="chip" data-group="t" data-value="' + tag + '" type="button">' + esc(t("dimTags")[tag]) + "</button>";
+    var sheetTags = [["enec", "ENEC"], ["ce", "CE"], ["gs", "GS"]].map(function (c) {
+      return '<button class="chip" data-group="c" data-value="' + c[0] + '" type="button">' + c[1] + "</button>";
     }).join("");
 
     var powerChips = Object.keys(POWER_BANDS).map(function (k) {
@@ -800,20 +868,12 @@
 
     var list = D.models.filter(function (m) {
       if (f.s && m.series !== f.s) return false;
-      if (f.t && m.protocolTags.indexOf(f.t) < 0) return false;
-      if (f.c === "enec" && String(m.cert).indexOf("ENEC") < 0) return false;
+      if (f.c && String(m.cert).toUpperCase().indexOf(f.c.toUpperCase()) < 0) return false;
       if (band) {
         if (m.powerMin == null) return false;
         if (!(m.powerMin <= band.hi && m.powerMax >= band.lo)) return false;
       }
-      if (q) {
-        var hay = [
-          m.id, L(seriesById(m.series).name), m.category.zh, m.category.en,
-          m.power, m.output.zh, m.output.en, m.protocol.zh, m.protocol.en,
-          m.scene.zh, m.scene.en, m.channels, m.cert, m.protection.zh, m.protection.en
-        ].join(" ").toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
+      if (q && !matchesQuery(m, q)) return false;
       return true;
     });
 
@@ -829,21 +889,35 @@
     return list;
   }
 
+  function matchesQuery(m, q) {
+    if (!q) return true;
+    var hay = [
+      m.id, L(seriesById(m.series).name), m.size, m.input, m.power,
+      m.outputCurrent, m.outputVoltage, m.channels, m.cert, m.note
+    ].join(" ").toLowerCase();
+    return hay.indexOf(q) >= 0;
+  }
+
   function cardHTML(m) {
-    var tags = m.protocolTags.map(function (tag) {
-      return '<span class="tag sys">' + esc(t("dimTags")[tag] || tag) + "</span>";
-    }).join("");
-    tags += '<span class="tag cert">' + esc(certShort(m)) + "</span>";
-    tags += '<span class="tag">' + esc(L(m.protection)) + "</span>";
+    var s = seriesById(m.series);
+    var img = m.imageFile
+      ? '<img class="thumb" src="images/' + esc(m.imageFile) + '" alt="" loading="lazy">'
+      : '<span class="thumb ph">' + esc(m.id.slice(0, 2)) + "</span>";
     var inList = sampleQty(m.id) > 0;
+    var specs = [m.power, m.outputCurrent, m.outputVoltage].filter(Boolean).join(" · ");
 
     return '<div class="mcard">' +
       '<a class="mcard-link" href="#/model/' + encodeURIComponent(m.id) + '">' +
-        '<div class="row1"><span class="model">' + esc(m.id) + "</span></div>" +
-        '<div class="row2">' + esc(subLine(m)) + "</div>" +
-        '<div class="spec-line"><span><b>' + esc(m.power) + "</b></span><span>" + esc(L(m.output)) +
-        "</span><span>" + esc(m.input) + "</span><span>" + esc(m.channels) + "</span></div>" +
-        '<div class="row3">' + tags + "</div>" +
+        img +
+        '<div class="mcard-body">' +
+          '<div class="model">' + esc(m.id) + "</div>" +
+          '<div class="row2">' + esc(L(s.name)) + "</div>" +
+          '<div class="spec-line">' + esc(specs) + "</div>" +
+          '<div class="row3">' +
+            (m.cert ? '<span class="tag cert">' + esc(m.cert) + "</span>" : "") +
+            (m.size ? '<span class="tag">' + esc(m.size) + "</span>" : "") +
+          "</div>" +
+        "</div>" +
       "</a>" +
       '<button class="add-btn' + (inList ? " in" : "") + '" type="button" data-add="' + esc(m.id) +
         '" aria-label="' + esc(t("addSample")) + '">' + (inList ? "✓" : "+") + "</button>" +
@@ -885,23 +959,20 @@
     }
 
     var s = seriesById(m.series);
-    var tags = m.protocolTags.map(function (tag) {
-      return '<span class="tag sys">' + esc(t("dimTags")[tag] || tag) + "</span>";
-    }).join("");
-    tags += '<span class="tag cert">' + esc(m.cert) + (m.certNote || "") + "</span>";
-    tags += '<span class="tag">' + esc(L(m.protection)) + "</span>";
+    var tags = m.cert ? '<span class="tag cert">' + esc(m.cert) + "</span>" : "";
+    if (m.size) tags += '<span class="tag">' + esc(m.size) + "</span>";
+    if (m.channels) tags += '<span class="tag">' + esc(m.channels) + " ch</span>";
 
     var rows = [
       [t("fSeries"), L(s.name)],
-      [t("fCategory"), L(m.category)],
+      [t("fSize"), m.size],
       [t("fInput"), m.input],
       [t("fPower"), m.power],
-      [t("fOutput"), L(m.output)],
+      [t("fOutCur"), m.outputCurrent],
+      [t("fOutVolt"), m.outputVoltage],
       [t("fChannels"), m.channels],
-      [t("fProtocol"), L(m.protocol)],
-      [t("fProtection"), L(m.protection)],
-      [t("fCert"), m.cert + (m.certNote || "")]
-    ].map(function (r) {
+      [t("fCert"), m.cert]
+    ].filter(function (r) { return r[1]; }).map(function (r) {
       return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>";
     }).join("");
 
@@ -909,8 +980,9 @@
     var relatedHTML = related.length
       ? '<div class="sec-head"><h2>' + t("related") + "</h2></div><div class=\"related\">" +
         related.map(function (x) {
+          var sub = [x.power, x.outputCurrent || x.outputVoltage].filter(Boolean).join(" · ");
           return '<a href="#/model/' + encodeURIComponent(x.id) + '"><div class="m">' + esc(x.id) +
-            '</div><div class="s">' + esc(x.power) + " · " + esc(L(x.output)) + "</div></a>";
+            '</div><div class="s">' + esc(sub) + "</div></a>";
         }).join("") + "</div>"
       : "";
 
@@ -918,12 +990,15 @@
 
     view.innerHTML =
       '<div class="page-head"><a class="back" href="' + state.lastListHash + '">' + ICON.back + t("back") + "</a></div>" +
+      (m.imageFile
+        ? '<div class="hero-img"><img src="images/' + esc(m.imageFile) + '" alt="' + esc(m.id) + '" loading="lazy"></div>'
+        : "") +
       '<div class="detail-head"><h1>' + esc(m.id) + "</h1>" +
         '<p class="detail-sub">' + esc(subLine(m)) + "</p>" +
         '<div class="tag-row">' + tags + "</div></div>" +
       '<div class="panel"><h2>' + t("specsTitle") + '</h2><dl class="specs">' + rows + "</dl></div>" +
-      '<div class="panel"><h2>' + t("sceneTitle") + "</h2>" +
-        '<p class="scene-text">' + esc(L(m.scene)) + "</p></div>" +
+      (m.note ? '<div class="panel"><h2>' + t("fNote") + "</h2>" +
+        '<p class="scene-text">' + esc(m.note) + "</p></div>" : "") +
       '<p class="note">' + esc(t("certNote")) + "</p>" +
       '<div class="actions">' +
         '<button class="btn" id="copyBtn" type="button">' + ICON.copy + t("copy") + "</button>" +
@@ -956,10 +1031,11 @@
       var text = [
         m.id,
         L(s.name),
-        m.power,
-        L(m.output),
+        m.size,
         m.input,
-        L(m.protocol),
+        m.power,
+        m.outputCurrent,
+        m.outputVoltage,
         m.cert
       ].join(" | ");
       copyText(text, t("copied"));
@@ -1038,7 +1114,7 @@
       var m = modelById(it.id);
       if (!m) return;
       out.push((i + 1) + ". " + m.id + " | " + L(seriesById(m.series).name) + " | " +
-        m.power + " | " + L(m.output) + " | x" + it.qty);
+        m.power + " | " + (m.outputCurrent || m.outputVoltage || "") + " | x" + it.qty);
     });
 
     if (c.note) {

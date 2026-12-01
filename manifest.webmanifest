@@ -1,7 +1,7 @@
 {
-  "name": "Anway 产品选型",
+  "name": "Anway Product Finder",
   "short_name": "Anway",
-  "description": "安规电子 LED 驱动电源产品目录：按系列、功率、调光方式查询型号规格。",
+  "description": "Anway LED driver catalogue: search models by series, power and certification.",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
