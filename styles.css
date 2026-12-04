@@ -92,18 +92,24 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
   border-bottom: 1px solid var(--line);
 }
 
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
 
-.brand-mark {
-  width: 34px; height: 34px;
-  border-radius: 9px;
+.brand-logo {
+  height: 30px;
+  width: auto;
   flex: none;
-  box-shadow: 0 2px 8px -4px rgba(14, 42, 71, .8);
+  display: block;
 }
 
-.brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-.brand-text strong { font-size: 15px; letter-spacing: .01em; }
-.brand-text small { font-size: 11.5px; color: var(--ink-3); letter-spacing: .02em; }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+}
+.brand-text small { font-size: 11.5px; color: var(--ink-3); letter-spacing: .02em; white-space: nowrap; }
 
 .top-actions { display: flex; align-items: center; gap: 8px; }
 
@@ -203,26 +209,38 @@ h1 {
 }
 .hero p { margin: 0; color: var(--ink-2); font-size: 14.5px; max-width: 46ch; }
 
-/* 标题右侧的系列胶囊 */
-.hero-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.hero-row h1 { margin: 0; flex: 0 0 auto; }
+/* 标题下方的系列胶囊：换行显示，默认两行可展开 */
+.hero-chips-wrap { margin: 12px 0 2px; }
 
 .hero-chips {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-right: -16px;
-  padding: 0 12px 0 0;
-  -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 72%, transparent 100%);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.hero-chips.clamp {
+  max-height: 74px;
+  overflow: hidden;
 }
 .hero-chips .chip {
-  padding: 6px 12px;
+  padding: 6px 11px;
   font-size: 12.5px;
+}
+
+.chips-toggle {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--navy);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .stats {

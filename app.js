@@ -72,6 +72,8 @@
       byDimming: "按调光方式",
       all: "全部",
       allSeries: "全部系列",
+      chipsMore: "展开全部 {n} 个系列",
+      chipsLess: "收起",
       allModels: "全部型号",
       filter: "筛选",
       sort: "排序",
@@ -181,6 +183,8 @@
       byDimming: "By dimming",
       all: "All",
       allSeries: "All series",
+      chipsMore: "Show all {n} series",
+      chipsLess: "Show less",
       allModels: "All models",
       filter: "Filter",
       sort: "Sort",
@@ -249,6 +253,7 @@
     lang: pickLang(),
     q: "",
     pick: {},
+    chipsOpen: false,
     f: { q: "", s: "", t: "", p: "", c: "", o: "default" },
     lastListHash: "#/models",
     lastFocus: null
@@ -442,6 +447,10 @@
 
   /* ---------------- 首页 ---------------- */
 
+  function chipsLabel(open) {
+    return (open ? t("chipsLess") : t("chipsMore")).replace("{n}", D.series.length);
+  }
+
   function renderHome(qs) {
     qs = qs || new URLSearchParams();
 
@@ -471,11 +480,14 @@
     view.innerHTML =
       '<section class="hero">' +
         '<span class="eyebrow">' + esc(t("eyebrow")) + "</span>" +
-        '<div class="hero-row">' +
-          "<h1>" + esc(t("heroTitle")) + "</h1>" +
-          '<div class="chips hero-chips">' + heroChips + "</div>" +
-        "</div>" +
+        "<h1>" + esc(t("heroTitle")) + "</h1>" +
         "<p>" + esc(L(M.subtitle)) + "</p>" +
+        '<div class="hero-chips-wrap">' +
+          '<div class="chips hero-chips' + (state.chipsOpen ? "" : " clamp") + '" id="heroChips">' + heroChips + "</div>" +
+          '<button class="chips-toggle" id="chipsToggle" type="button">' +
+            esc(chipsLabel(state.chipsOpen)) +
+          "</button>" +
+        "</div>" +
       "</section>" +
       '<div class="stats">' +
         '<div class="stat"><b>' + M.count + "</b><span>" + t("statsModels") + "</span></div>" +
@@ -509,6 +521,17 @@
       state.pick[step] = state.pick[step] === opt ? "" : opt;
       syncPickHash();
       updatePick();
+    });
+
+    document.getElementById("chipsToggle").addEventListener("click", function () {
+      state.chipsOpen = !state.chipsOpen;
+      var box = document.getElementById("heroChips");
+      if (state.chipsOpen) {
+        box.classList.remove("clamp");
+      } else {
+        box.classList.add("clamp");
+      }
+      this.textContent = chipsLabel(state.chipsOpen);
     });
 
     document.getElementById("pickClear").addEventListener("click", function () {
@@ -898,10 +921,17 @@
     return hay.indexOf(q) >= 0;
   }
 
+  function imgSrc(name) {
+    if (!name) return "";
+    // 离线单文件版会把图片内联成 data URL
+    if (window.ANWAY_IMG_MAP && window.ANWAY_IMG_MAP[name]) return window.ANWAY_IMG_MAP[name];
+    return "images/" + name;
+  }
+
   function cardHTML(m) {
     var s = seriesById(m.series);
     var img = m.imageFile
-      ? '<img class="thumb" src="images/' + esc(m.imageFile) + '" alt="" loading="lazy">'
+      ? '<img class="thumb" src="' + esc(imgSrc(m.imageFile)) + '" alt="" loading="lazy">'
       : '<span class="thumb ph">' + esc(m.id.slice(0, 2)) + "</span>";
     var inList = sampleQty(m.id) > 0;
     var specs = [m.power, m.outputCurrent, m.outputVoltage].filter(Boolean).join(" · ");
@@ -991,7 +1021,7 @@
     view.innerHTML =
       '<div class="page-head"><a class="back" href="' + state.lastListHash + '">' + ICON.back + t("back") + "</a></div>" +
       (m.imageFile
-        ? '<div class="hero-img"><img src="images/' + esc(m.imageFile) + '" alt="' + esc(m.id) + '" loading="lazy"></div>'
+        ? '<div class="hero-img"><img src="' + esc(imgSrc(m.imageFile)) + '" alt="' + esc(m.id) + '" loading="lazy"></div>'
         : "") +
       '<div class="detail-head"><h1>' + esc(m.id) + "</h1>" +
         '<p class="detail-sub">' + esc(subLine(m)) + "</p>" +
