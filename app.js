@@ -72,8 +72,6 @@
       byDimming: "按调光方式",
       all: "全部",
       allSeries: "全部系列",
-      chipsMore: "展开全部 {n} 个系列",
-      chipsLess: "收起",
       allModels: "全部型号",
       filter: "筛选",
       sort: "排序",
@@ -183,8 +181,6 @@
       byDimming: "By dimming",
       all: "All",
       allSeries: "All series",
-      chipsMore: "Show all {n} series",
-      chipsLess: "Show less",
       allModels: "All models",
       filter: "Filter",
       sort: "Sort",
@@ -253,7 +249,6 @@
     lang: pickLang(),
     q: "",
     pick: {},
-    chipsOpen: false,
     f: { q: "", s: "", t: "", p: "", c: "", o: "default" },
     lastListHash: "#/models",
     lastFocus: null
@@ -447,10 +442,6 @@
 
   /* ---------------- 首页 ---------------- */
 
-  function chipsLabel(open) {
-    return (open ? t("chipsLess") : t("chipsMore")).replace("{n}", D.series.length);
-  }
-
   function renderHome(qs) {
     qs = qs || new URLSearchParams();
 
@@ -479,14 +470,10 @@
 
     view.innerHTML =
       '<section class="hero">' +
-        '<span class="eyebrow">' + esc(t("eyebrow")) + "</span>" +
         "<h1>" + esc(t("heroTitle")) + "</h1>" +
         "<p>" + esc(L(M.subtitle)) + "</p>" +
         '<div class="hero-chips-wrap">' +
-          '<div class="chips hero-chips' + (state.chipsOpen ? "" : " clamp") + '" id="heroChips">' + heroChips + "</div>" +
-          '<button class="chips-toggle" id="chipsToggle" type="button">' +
-            esc(chipsLabel(state.chipsOpen)) +
-          "</button>" +
+          '<div class="chips hero-chips" id="heroChips">' + heroChips + "</div>" +
         "</div>" +
       "</section>" +
       '<div class="stats">' +
@@ -521,17 +508,6 @@
       state.pick[step] = state.pick[step] === opt ? "" : opt;
       syncPickHash();
       updatePick();
-    });
-
-    document.getElementById("chipsToggle").addEventListener("click", function () {
-      state.chipsOpen = !state.chipsOpen;
-      var box = document.getElementById("heroChips");
-      if (state.chipsOpen) {
-        box.classList.remove("clamp");
-      } else {
-        box.classList.add("clamp");
-      }
-      this.textContent = chipsLabel(state.chipsOpen);
     });
 
     document.getElementById("pickClear").addEventListener("click", function () {

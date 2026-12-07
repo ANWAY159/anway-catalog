@@ -209,7 +209,7 @@ h1 {
 }
 .hero p { margin: 0; color: var(--ink-2); font-size: 14.5px; max-width: 46ch; }
 
-/* 标题下方的系列胶囊：换行显示，默认两行可展开 */
+/* 标题下方的系列胶囊：整行换行展示全部 */
 .hero-chips-wrap { margin: 12px 0 2px; }
 
 .hero-chips {
@@ -220,27 +220,9 @@ h1 {
   -webkit-mask-image: none;
   mask-image: none;
 }
-.hero-chips.clamp {
-  max-height: 74px;
-  overflow: hidden;
-}
 .hero-chips .chip {
   padding: 6px 11px;
   font-size: 12.5px;
-}
-
-.chips-toggle {
-  margin-top: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--navy);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 .stats {
