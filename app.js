@@ -19,7 +19,7 @@
     zh: {
       brandSub: "产品选型",
       heroTitle: "产品选型",
-      eyebrow: "LED 驱动电源 · 欧洲 OEM",
+      eyebrow: "",
       search: "搜索型号、功率、尺寸",
       models: "个型号",
       series: "系列",
@@ -72,6 +72,8 @@
       byDimming: "按调光方式",
       all: "全部",
       allSeries: "全部系列",
+      chipsMore: "展开全部 {n} 个系列",
+      chipsLess: "收起",
       allModels: "全部型号",
       filter: "筛选",
       sort: "排序",
@@ -128,7 +130,7 @@
     en: {
       brandSub: "Product Finder",
       heroTitle: "Product Finder",
-      eyebrow: "LED DRIVER · EUROPEAN OEM",
+      eyebrow: "",
       search: "Search model, power, size",
       models: "models",
       series: "Series",
@@ -181,6 +183,8 @@
       byDimming: "By dimming",
       all: "All",
       allSeries: "All series",
+      chipsMore: "Show all {n} series",
+      chipsLess: "Show less",
       allModels: "All models",
       filter: "Filter",
       sort: "Sort",
@@ -249,6 +253,7 @@
     lang: pickLang(),
     q: "",
     pick: {},
+    chipsOpen: false,
     f: { q: "", s: "", t: "", p: "", c: "", o: "default" },
     lastListHash: "#/models",
     lastFocus: null
@@ -442,6 +447,10 @@
 
   /* ---------------- 首页 ---------------- */
 
+  function chipsLabel(open) {
+    return (open ? t("chipsLess") : t("chipsMore")).replace("{n}", D.series.length);
+  }
+
   function renderHome(qs) {
     qs = qs || new URLSearchParams();
 
@@ -473,7 +482,8 @@
         "<h1>" + esc(t("heroTitle")) + "</h1>" +
         "<p>" + esc(L(M.subtitle)) + "</p>" +
         '<div class="hero-chips-wrap">' +
-          '<div class="chips hero-chips" id="heroChips">' + heroChips + "</div>" +
+          '<div class="chips hero-chips' + (state.chipsOpen ? "" : " clamp") + '" id="heroChips">' + heroChips + "</div>" +
+          '<button class="chips-toggle" id="chipsToggle" type="button">' + esc(chipsLabel(state.chipsOpen)) + "</button>" +
         "</div>" +
       "</section>" +
       '<div class="stats">' +
@@ -508,6 +518,12 @@
       state.pick[step] = state.pick[step] === opt ? "" : opt;
       syncPickHash();
       updatePick();
+    });
+
+    document.getElementById("chipsToggle").addEventListener("click", function () {
+      state.chipsOpen = !state.chipsOpen;
+      document.getElementById("heroChips").classList.toggle("clamp", !state.chipsOpen);
+      this.textContent = chipsLabel(state.chipsOpen);
     });
 
     document.getElementById("pickClear").addEventListener("click", function () {
