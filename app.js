@@ -435,6 +435,12 @@
       : "Certification is platform level; confirm per model in certificates and datasheets. Source: " + L(M.source) + ".";
     document.getElementById("footMeta").textContent =
       t("updated") + " " + M.updated + " · " + M.count + " " + t("models") + " · " + t("publicNote");
+    var rights = document.getElementById("footRights");
+    if (rights) {
+      rights.textContent = state.lang === "zh"
+        ? "© 2026 惠州市安规电子有限公司 · 仅供授权客户选型参考，未经书面许可不得复制、转载或用于商业竞争。"
+        : "© 2026 HuiZhou Anway Electrical Co., Ltd. For authorised customers only. Unauthorised copying, redistribution or competitive use is prohibited.";
+    }
 
     var banner = document.getElementById("modeBanner");
     if (M.mode === "internal") {
