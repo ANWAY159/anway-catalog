@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /
+
+# 产品选型目录仅供授权客户查看，禁止搜索引擎收录与抓取。
+# 站点内容版权归 惠州市安规电子有限公司 / HuiZhou Anway Electrical Co., Ltd. 所有。
