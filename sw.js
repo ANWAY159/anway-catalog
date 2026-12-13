@@ -1,5 +1,5 @@
 /* Anway Product Finder — 离线缓存 */
-var CACHE = "anway-catalog-v12";
+var CACHE = "anway-catalog-v13";
 var SHELL = [
   "./",
   "index.html",
