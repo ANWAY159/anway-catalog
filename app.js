@@ -20,7 +20,7 @@
       brandSub: "产品选型",
       heroTitle: "产品选型",
       eyebrow: "",
-      search: "搜索型号、功率、尺寸",
+      search: "搜索型号、功率、功能",
       models: "个型号",
       series: "系列",
       viewAll: "查看全部",
@@ -83,6 +83,10 @@
       sortName: "型号 A–Z",
       result: "个结果",
       dimming: "调光方式",
+      topo: "输出",
+      func: "功能",
+      topoCC: "恒流 CC",
+      topoCV: "恒压 CV",
       power: "功率",
       cert: "认证",
       certEnec: "含 ENEC",
@@ -131,7 +135,7 @@
       brandSub: "Product Finder",
       heroTitle: "Product Finder",
       eyebrow: "",
-      search: "Search model, power, size",
+      search: "Search model, power, function",
       models: "models",
       series: "Series",
       viewAll: "View all",
@@ -194,6 +198,10 @@
       sortName: "Model A–Z",
       result: "results",
       dimming: "Dimming",
+      topo: "Output",
+      func: "Function",
+      topoCC: "Constant current",
+      topoCV: "Constant voltage",
       power: "Power",
       cert: "Certification",
       certEnec: "with ENEC",
@@ -387,6 +395,8 @@
     if (f.t) p.push("t=" + encodeURIComponent(f.t));
     if (f.p) p.push("p=" + encodeURIComponent(f.p));
     if (f.c) p.push("c=" + encodeURIComponent(f.c));
+    if (f.topo) p.push("topo=" + encodeURIComponent(f.topo));
+    if (f.func) p.push("func=" + encodeURIComponent(f.func));
     if (f.o && f.o !== "default") p.push("o=" + encodeURIComponent(f.o));
     return "#/models" + (p.length ? "?" + p.join("&") : "");
   }
@@ -404,6 +414,8 @@
       t: qs.get("t") || "",
       p: qs.get("p") || "",
       c: qs.get("c") || "",
+      topo: qs.get("topo") || "",
+      func: qs.get("func") || "",
       o: qs.get("o") || "default"
     };
   }
@@ -706,8 +718,12 @@
         return '<button class="chip" data-group="s" data-value="' + s.id + '" type="button">' + esc(L(s.name)) + "</button>";
       }).join("");
 
-    var sheetTags = [["enec", "ENEC"], ["ce", "CE"], ["gs", "GS"]].map(function (c) {
-      return '<button class="chip" data-group="c" data-value="' + c[0] + '" type="button">' + c[1] + "</button>";
+    var sheetTopo = [["cc", t("topoCC")], ["cv", t("topoCV")]].map(function (c) {
+      return '<button class="chip" data-group="topo" data-value="' + c[0] + '" type="button">' + esc(c[1]) + "</button>";
+    }).join("");
+
+    var sheetFunc = (D.functions || []).map(function (f) {
+      return '<button class="chip" data-group="func" data-value="' + f.id + '" type="button">' + esc(L(f.name)) + "</button>";
     }).join("");
 
     var powerChips = Object.keys(POWER_BANDS).map(function (k) {
@@ -742,9 +758,9 @@
         '<div class="sheet-panel" role="dialog" aria-modal="true" aria-label="' + esc(t("filter")) + '">' +
           '<div class="sheet-head"><h2>' + t("filter") + '</h2><button class="close" id="closeSheet" type="button" aria-label="close">×</button></div>' +
           '<div class="sheet-body">' +
-            "<h3>" + t("dimming") + '</h3><div class="chips">' + sheetTags + "</div>" +
             "<h3>" + t("power") + '</h3><div class="chips">' + powerChips + "</div>" +
-            "<h3>" + t("cert") + '</h3><div class="chips"><button class="chip" data-group="c" data-value="enec" type="button">' + esc(t("certEnec")) + "</button></div>" +
+            "<h3>" + t("topo") + '</h3><div class="chips">' + sheetTopo + "</div>" +
+            "<h3>" + t("func") + '</h3><div class="chips">' + sheetFunc + "</div>" +
           "</div>" +
           '<div class="sheet-foot"><button class="btn" id="resetFilters" type="button">' + t("reset") + "</button>" +
           '<button class="btn primary" id="applyFilters" type="button">' + t("apply") + "</button></div>" +
@@ -839,7 +855,7 @@
     });
 
     document.getElementById("resetFilters").addEventListener("click", function () {
-      state.f.q = ""; state.f.s = ""; state.f.t = ""; state.f.p = ""; state.f.c = ""; state.f.o = "default";
+      state.f.q = ""; state.f.s = ""; state.f.t = ""; state.f.p = ""; state.f.c = ""; state.f.topo = ""; state.f.func = ""; state.f.o = "default";
       var qi = document.getElementById("q"); if (qi) { qi.value = ""; }
       var cl = document.getElementById("qClear"); if (cl) cl.hidden = true;
       var so = document.getElementById("sort"); if (so) so.value = "default";
@@ -875,7 +891,8 @@
       var v = chips[i].getAttribute("data-value");
       chips[i].setAttribute("aria-pressed", String((state.f[g] || "") === v));
     }
-    var n = (state.f.t ? 1 : 0) + (state.f.p ? 1 : 0) + (state.f.c ? 1 : 0);
+    var n = (state.f.t ? 1 : 0) + (state.f.p ? 1 : 0) + (state.f.c ? 1 : 0) +
+      (state.f.topo ? 1 : 0) + (state.f.func ? 1 : 0);
     var badge = document.getElementById("filterCount");
     var btn = document.getElementById("openFilter");
     if (badge) { badge.textContent = String(n); badge.hidden = n === 0; }
@@ -890,6 +907,8 @@
     var list = D.models.filter(function (m) {
       if (f.s && m.series !== f.s) return false;
       if (f.c && String(m.cert).toUpperCase().indexOf(f.c.toUpperCase()) < 0) return false;
+      if (f.topo && (m.topo || []).indexOf(f.topo.toUpperCase()) < 0) return false;
+      if (f.func && (m.func || []).indexOf(f.func) < 0) return false;
       if (band) {
         if (m.powerMin == null) return false;
         if (!(m.powerMin <= band.hi && m.powerMax >= band.lo)) return false;
@@ -910,11 +929,25 @@
     return list;
   }
 
+  function funcNames(m) {
+    var out = [];
+    (m.func || []).forEach(function (id) {
+      var f = (D.functions || []).filter(function (x) { return x.id === id; })[0];
+      if (f) out.push(L(f.name));
+    });
+    return out;
+  }
+
+  function topoText(m) {
+    return (m.topo || []).map(function (x) { return x === "CC" ? t("topoCC") : t("topoCV"); }).join(" ");
+  }
+
   function matchesQuery(m, q) {
     if (!q) return true;
     var hay = [
       m.id, L(seriesById(m.series).name), m.size, m.input, m.power,
-      m.outputCurrent, m.outputVoltage, m.channels, m.cert, m.note
+      m.outputCurrent, m.outputVoltage, m.channels, m.cert, m.note,
+      funcNames(m).join(" "), topoText(m)
     ].join(" ").toLowerCase();
     return hay.indexOf(q) >= 0;
   }
@@ -942,6 +975,8 @@
           '<div class="row2">' + esc(L(s.name)) + "</div>" +
           '<div class="spec-line">' + esc(specs) + "</div>" +
           '<div class="row3">' +
+            funcNames(m).map(function (n) { return '<span class="tag fun">' + esc(n) + "</span>"; }).join("") +
+            (m.topo && m.topo.length ? '<span class="tag topo">' + esc(m.topo.join(" / ")) + "</span>" : "") +
             (m.cert ? '<span class="tag cert">' + esc(m.cert) + "</span>" : "") +
             (m.size ? '<span class="tag">' + esc(m.size) + "</span>" : "") +
           "</div>" +
@@ -993,6 +1028,8 @@
 
     var rows = [
       [t("fSeries"), L(s.name)],
+      [t("func"), funcNames(m).join(" / ")],
+      [t("topo"), topoText(m)],
       [t("fSize"), m.size],
       [t("fInput"), m.input],
       [t("fPower"), m.power],
@@ -1059,6 +1096,8 @@
       var text = [
         m.id,
         L(s.name),
+        funcNames(m).join("/"),
+        (m.topo || []).join("/"),
         m.size,
         m.input,
         m.power,
